@@ -1,0 +1,21 @@
+BAE 0.2.13 for Intel Mac  ·  独立分发版
+https://github.com/FELIXDAD/BetterEffects/releases/tag/v0.2.13
+
+原项目由 FELIXDAD 和 BetterEffects 贡献者维护。此安装包由 zhong luo 独立签名和封装。
+主程序 bae 和插件辅助进程 bae-aex-runner 均已重新签名并启用强化运行时。
+仅插件辅助进程允许加载其他开发者的动态库。主程序和插件辅助进程由上游 v0.2.13 源码编译为 x86_64。
+Info.plist 为本应用设置简体中文启动语言，可在 BAE → 设置 → 外观中手动选择英文。
+files.json 将此包标为非官方分发。安装上游更新会替换本版签名。
+许可证见同目录的 LICENSE，第三方声明见 ThirdPartyNotices。
+
+Independent redistribution signed and packaged by zhong luo.
+The original BAE project is maintained by FELIXDAD and BetterEffects contributors.
+The bae and bae-aex-runner binaries were re-signed with the hardened runtime.
+Only the plug-in runner has an exception for loading third-party libraries.
+Both executables were cross-compiled for x86_64 from upstream tag v0.2.13
+(commit 84ba2f8b431c850cfdb278078e084c85235d49d4). The installer artwork and package manifest
+were changed. Info.plist defaults the app to Simplified Chinese on macOS.
+Select English in BAE > Settings > Appearance to override it.
+The manifest identifies this as a non-official distribution.
+Installing an upstream update replaces this signature.
+See LICENSE (Apache 2.0) and ThirdPartyNotices in this directory.
