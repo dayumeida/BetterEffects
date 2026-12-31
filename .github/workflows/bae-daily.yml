@@ -1,0 +1,127 @@
+name: BAE macOS daily
+run-name: BAE macOS ${{ inputs.rehearsal && 'rehearsal' || 'release check' }}
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+    inputs:
+      rehearsal:
+        description: Compile the current version for testing only (never sign or publish)
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: bae-daily-macos
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'dayumeida/BetterEffects' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      sha: ${{ steps.plan.outputs.sha }}
+      kind: ${{ steps.plan.outputs.kind }}
+    steps:
+      - name: Select the latest stable upstream tag and skip existing builds
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REHEARSAL: ${{ inputs.rehearsal && 'yes' || 'no' }}
+        shell: python
+        run: |
+          import json, os, re, subprocess
+          def api(path):
+              return json.loads(subprocess.check_output(['gh', 'api', 'repos/'+path]))
+          fork = os.environ['GITHUB_REPOSITORY']
+          upstream = 'FELIXDAD/BetterEffects'
+          if api(upstream)['id'] != 1464601861:
+              raise SystemExit('Unexpected upstream repository')
+          release = api(upstream+'/releases/latest')
+          tag = release['tag_name']
+          if not re.fullmatch(r'v[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}', tag) or release['draft'] or release['prerelease']:
+              raise SystemExit('Expected a stable release')
+          v = tag[1:]
+          sha = api(upstream+'/commits/'+tag)['sha']
+          if not re.fullmatch('[0-9a-f]{40}', sha):
+              raise SystemExit('Invalid source commit')
+          kind = 'test' if os.environ['REHEARSAL'] == 'yes' else 'candidate'
+          published = api(fork+'/releases/latest')['tag_name']
+          last = re.fullmatch(r'macos-([0-9.]+)-zh-CN\.[0-9]+', published)
+          if not last:
+              raise SystemExit('Check latest distribution tag')
+          print('Official', tag, sha, 'Signed release', published, 'mode', kind)
+          if kind == 'candidate':
+              if tuple(map(int,v.split('.'))) <= tuple(map(int,last[1].split('.'))):
+                  print('No newer stable version')
+                  raise SystemExit(0)
+              runs = api(fork+'/actions/workflows/bae-daily.yml/runs?branch=main&status=success&per_page=40')
+              for run in runs['workflow_runs']:
+                  if run['head_sha'] != os.environ['GITHUB_SHA'] or run['display_title'] != 'BAE macOS release check':
+                      continue
+                  files = api(fork+'/actions/runs/'+str(run['id'])+'/artifacts')['artifacts']
+                  if not files:
+                      continue
+                  names = {f['name'] for f in files if not f['expired']}
+                  if names == {f'candidate-{v}-{sha}-{a}' for a in ['arm64','x86_64']}:
+                      print('This exact build already awaits approval')
+                      raise SystemExit(0)
+                  break
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print(f'version={v}\nsha={sha}\nkind={kind}',file=out)
+
+  build:
+    needs: check
+    if: needs.check.outputs.version != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+    permissions: {}
+    runs-on: macos-latest
+    timeout-minutes: 75
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      SOURCE_SHA: ${{ needs.check.outputs.sha }}
+      ARCH: ${{ matrix.arch }}
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '8'
+    steps:
+      - name: Compile BAE and its plug-in runner without signing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ARCH" == arm64 ]] && cpu=aarch64 || cpu=x86_64
+          target="$cpu-apple-darwin"
+          git clone -q --depth=1 --branch "v$VERSION" https://github.com/FELIXDAD/BetterEffects.git src
+          cd src
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          grep -Fqx "version = \"$VERSION\"" Cargo.toml
+          rustup toolchain install stable --profile minimal --target "$target" --no-self-update
+          export RUSTFLAGS="--remap-path-prefix=$PWD=/bae --remap-path-prefix=$HOME=/build"
+          cargo +stable build --locked --release --target "$target" -p bae -p bae-aex-runner --bins
+          mkdir ../bins
+          for prog in bae bae-aex-runner; do
+            file="target/$target/release/$prog"
+            test -f "$file" && test ! -L "$file"
+            test "$(lipo -archs "$file")" = "$ARCH"
+            cp "$file" ../bins/
+          done
+          cd ../bins
+          shasum -a 256 bae bae-aex-runner
+      - name: Archive only the two executables
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ needs.check.outputs.kind }}-${{ env.VERSION }}-${{ env.SOURCE_SHA }}-${{ matrix.arch }}
+          path: |
+            bins/bae
+            bins/bae-aex-runner
+          if-no-files-found: error
+          retention-days: 14
