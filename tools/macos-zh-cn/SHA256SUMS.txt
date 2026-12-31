@@ -1,0 +1,2 @@
+e7cf04f5ef7ed0a5f2aae549649fb86bd553d540e56a780ab50c60ec45711fb1  BAE-0.2.14-macOS-arm64-zh-CN.dmg
+04d47d80fe3d7073760b0fc8bf38df59e7289db0d5a6fd3404b410b8d703eb7f  BAE-0.2.14-macOS-x86_64-zh-CN.dmg

@@ -2,6 +2,11 @@
   <img src="https://cdn.jsdelivr.net/gh/FELIXDAD/BetterEffects@readme-pictures/bae.svg" alt="" width="56" valign="middle"> BAE
 </h1>
 
+> **大鱼站独立分发 · macOS 简体中文版 0.2.14**<br>
+> 已完成 Intel x86_64 编译。两个版本均已使用 Developer ID 签名并通过 Apple 公证。<br>
+> [下载 Apple 芯片版](https://github.com/dayumeida/BetterEffects/releases/download/macos-0.2.14-zh-CN.1/BAE-0.2.14-macOS-arm64-zh-CN.dmg) · [下载 Intel 版](https://github.com/dayumeida/BetterEffects/releases/download/macos-0.2.14-zh-CN.1/BAE-0.2.14-macOS-x86_64-zh-CN.dmg) · [校验和与编译说明](tools/macos-zh-cn/README.md)<br>
+> Intel 版已通过 Rosetta 2 测试，尚未在 Intel Mac 实机验证。下方保留原作者的项目介绍。
+
 <p align="center">
   <!-- 星标和下载量等数字好看了再加回来：shields.io 的 github/stars 和 github/downloads/total。 -->
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-3B6BFF?style=flat&labelColor=24292f" alt="许可证 Apache-2.0"></a>
