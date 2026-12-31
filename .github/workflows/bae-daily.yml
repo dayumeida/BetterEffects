@@ -83,7 +83,7 @@ jobs:
       matrix:
         arch: [arm64, x86_64]
     permissions: {}
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 75
     env:
       VERSION: ${{ needs.check.outputs.version }}
@@ -92,6 +92,7 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: '12.0'
       CARGO_PROFILE_RELEASE_LTO: thin
       CARGO_PROFILE_RELEASE_DEBUG: '0'
+      CARGO_NET_RETRY: "5"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '8'
     steps:
       - name: Compile BAE and its plug-in runner without signing credentials
